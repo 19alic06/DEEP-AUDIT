@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep-Audit // Küresel Dijital Güven Analizörü</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --panel-bg: #161b22;
+            --accent-color: #58a6ff;
+            --text-color: #c9d1d9;
+            --danger: #f85149;
+            --warning: #d29922;
+            --success: #2ea44f;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            border-bottom: 2px solid #21262d;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        h1 { color: var(--accent-color); margin: 0; font-size: 2.5rem; }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        textarea {
+            width: 100%;
+            height: 400px;
+            background-color: var(--panel-bg);
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: var(--text-color);
+            padding: 15px;
+            font-size: 1rem;
+            resize: none;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            background-color: var(--success);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: 0.3s;
+        }
+        button:hover { opacity: 0.9; }
+        .result-panel {
+            background-color: var(--panel-bg);
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .score-box {
+            font-size: 3rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .risk-card {
+            background: #21262d;
+            border-left: 5px solid var(--danger);
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+        .risk-card.WARNING { border-left-color: var(--warning); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>DEEP-AUDIT AI</h1>
+        <p>Küresel Güvenlik ve Sözleşme Analiz Motoru</p>
+    </header>
+
+    <div class="grid">
+        <div>
+            <textarea id="contractText" placeholder="Analiz edilecek sözleşme metnini buraya yapıştırın..."></textarea>
+            <button onclick="startAnalysis()">HÜCUM MODU: ANALİZ ET</button>
+        </div>
+
+        <div class="result-panel" id="resultPanel" style="display: none;">
+            <h3>Analiz Raporu</h3>
+            <div id="statusLabel" style="font-weight: bold; text-align: center;"></div>
+            <div class="score-box" id="scoreDisplay">0/100</div>
+            
+            <h4>Tespit Edilen Kritik Riskler</h4>
+            <div id="risksContainer"></div>
+        </div>
+    </div>
+</div>
+<div style="display: flex; justify-content: space-between; background: #161b22; padding: 10px 20px; border-radius: 6px; border: 1px solid #30363d; margin-bottom: 20px;">
+    <span>Ajan: <strong style="color: #58a6ff;">{{ username }}</strong></span>
+    <a href="/logout" style="color: #f85149; text-decoration: none; font-weight: bold;">Güvenli Çıkış (Logout)</a>
+</div>
+<script>
+async function startAnalysis() {
+    const textData = document.getElementById('contractText').value;
+    if(!textData.trim()) return alert("Lütfen metin girin!");
+
+    const response = await fetch('/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: textData, name: 'Web_Sözleşme.txt' })
+    });
+
+    const data = await response.json();
+  
+    document.getElementById('resultPanel').style.display = 'block';
+    const scoreDisp = document.getElementById('scoreDisplay');
+    scoreDisp.innerText = data.score + "/100";
+    
+    const statusLbl = document.getElementById('statusLabel');
+    statusLbl.innerText = "SİSTEM DURUMU: " + data.status;
+
+    if(data.score >= 75) {
+        scoreDisp.style.color = '#2ea44f';
+        statusLbl.style.color = '#2ea44f';
+    } else if(data.score >= 40) {
+        scoreDisp.style.color = '#d29922';
+        statusLbl.style.color = '#d29922';
+    } else {
+        scoreDisp.style.color = '#f85149';
+        statusLbl.style.color = '#f85149';
+    }
+
+    const container = document.getElementById('risksContainer');
+    container.innerHTML = '';
+
+    if(data.risks.length === 0) {
+        container.innerHTML = '<p style="color: #2ea44f;">Temiz! Gizli tuzak veya şüpheli madde bulunamadı.</p>';
+    } else {
+        data.risks.forEach(risk => {
+            container.innerHTML += `
+                <div class="risk-card ${risk.level}">
+                    <strong>[${risk.level}] Tehdit Kalıbı: "${risk.phrase}"</strong> (${risk.penalty} Puan Ceza)<br>
+                    <small style="color: #8b949e;">${risk.description}</small>
+                </div>
+            `;
+        });
+    }
+}
+</script>
+</body>
+</html>
